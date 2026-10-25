@@ -75,3 +75,15 @@ KEYWORDS = {
     "and" : TokenType.AND,
     "not" : TokenType.NOT
 }
+
+SINGLE_CHAR = {
+    "(": TokenType.LPAREN,
+    ")": TokenType.RPAREN,
+    ",": TokenType.COMMA,
+    ":": TokenType.COLON,
+    "+": TokenType.PLUS,
+    "-": TokenType.MINUS,
+    "*": TokenType.STAR,
+    "/": TokenType.SLASH,
+    "%": TokenType.PERCENT,
+}

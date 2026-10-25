@@ -1,5 +1,5 @@
-from tokens import Token , TokenType , KEYWORDS
-from errors import LexicalError
+from .tokens import Token , TokenType , KEYWORDS , SINGLE_CHAR
+from .errors import LexicalError
 
 
 class Tokenizer:
@@ -46,6 +46,7 @@ class Tokenizer:
 
         while self.pos < len(self.source):
             ch = self.peek()
+            
 
             # Caso 1: espacio, tab o retorno de carro 
             if ch in (" ", "\t", "\r"):
@@ -64,10 +65,9 @@ class Tokenizer:
             if(ch == "#"):
                 while self.peek() != "\n" and self.peek() != "":
                     self.advance()
-
                 continue
 
-            #DIGITS
+            #Digitos
             if(ch.isdigit()):
                 start_line = self.line
                 start_column = self.column
@@ -83,7 +83,7 @@ class Tokenizer:
 
 
             #IDENT - KEYWORDS    
-            if(ch.isalpha) or ch == "_":
+            if ch.isalpha()or ch == "_":
                 start_line = self.line
                 start_column = self.column
                 candidate = ""
@@ -100,8 +100,97 @@ class Tokenizer:
                 self.line_has_content = True
                 continue
 
-            #caso aun sin implementar 
+            #Strings
+            if(ch == '"'):
+                
+                start_line = self.line
+                start_column = self.column
+                self.advance()
+                candidate = ""
+                
+
+                while self.peek() != '"' and self.peek() != "\n" and self.peek() != "":
+                    candidate += self.advance()
+
+                if(self.peek() == '"'):
+                    self.advance()
+                    self.tokens.append(Token(TokenType.STRING , candidate , start_line , start_column))
+                    self.line_has_content = True
+                    continue
+                else:
+                    raise LexicalError("String sin cerrar" , start_line)
+                    
+
+            #Puntuacion
+            if(ch in SINGLE_CHAR):
+                self.tokens.append(Token(SINGLE_CHAR[ch] , None , self.line , self.column))
+                self.line_has_content = True
+                self.advance()
+                continue
+
+            #Menor y Menor igual
+            if(ch == "<"):
+                start_line = self.line
+                start_column = self.column
+                self.advance()
+                if(self.match("=")):
+                    tokenT = TokenType.LE
+                else:
+                    tokenT = TokenType.LT
+
+                self.tokens.append(Token(tokenT , None , start_line , start_column))
+                self.line_has_content = True
+                continue
+
+
+            #Mayor y Mayor Igual
+            if(ch == ">"):
+                start_line = self.line
+                start_column = self.column
+                self.advance()
+                if(self.match("=")):
+                    tokenT = TokenType.GE
+
+                else:
+                    tokenT = TokenType.GT
+
+                self.tokens.append(Token(tokenT , None , start_line , start_column))
+                self.line_has_content = True
+                continue
+
+            #Asignacion y Comparacion
+            if(ch == "="):
+                start_line = self.line
+                start_column = self.column
+                self.advance()
+                if(self.match("=")):
+                    tokenT = TokenType.EQ
+
+                else:
+                    tokenT = TokenType.EQUALS
+
+                self.tokens.append(Token(tokenT , None , start_line , start_column))
+                self.line_has_content = True
+                continue
+
+            #Distinto
+            if(ch == "!"):
+                start_line = self.line
+                start_column = self.column
+                self.advance()
+
+                if(self.match("=")):
+                    self.tokens.append(Token(TokenType.NE, None, start_line, start_column))
+                    self.line_has_content = True
+                    continue
+
+                else:
+                    raise LexicalError("'!' solo es valido como '!='" , self.line)
+
+    
             raise LexicalError(f"Caracter Inesperado : {ch!r}" , self.line)
+
+        
         
 
 
@@ -112,11 +201,12 @@ class Tokenizer:
         
         return self.tokens
 
-        
 
 if __name__ == "__main__":
-    tokenizer1 = Tokenizer("abc123")
+    tokenizer1 = Tokenizer("creature Uruk \
+                            health 80")
     print(tokenizer1.tokenize())    
+
 
 
                 
