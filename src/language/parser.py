@@ -39,6 +39,53 @@ class Parser:
 
         raise SyntaxError(f"Se esperaba {token_type.name} , se encontro {t.type.name}" , t.line)
 
+    def is_at_start_label(self):
+        return (
+            self.check(TokenType.IDENT)
+            and self.peek().value == "start"
+            and self.peek(1) is not None
+            and self.peek(1).type == TokenType.COLON
+        )
+    
+    def parse_header(self):
+        header = {}
+        #comprobar que el .ins comienza con creature -> name 
+        t0 = self.expect(TokenType.IDENT)
+        if(t0.value != "creature"): raise SyntaxError(f"Se esperaba 'creature' y se encontro '{t0.value}'" , t0.line)
+
+        name = self.expect(TokenType.IDENT)
+        header["creature"] = name.value
+        self.expect(TokenType.NEWLINE)
+
+        while not self.is_at_start_label():
+            if(self.check(TokenType.EOF)):
+                raise SyntaxError("Falta la etiqueta 'start:'" , self.peek().line) 
+
+            key = self.expect(TokenType.IDENT)
+            if(key.value in header): raise SyntaxError(f"Clave duplicada '{key.value}'" , key.line)
+            
+            if(key.value == "faction"):
+                val = self.expect(TokenType.IDENT)
+                header["faction"] = val.value
+
+            elif(key.value in ("vision" , "lifespan" , "health")):
+                val = self.expect(TokenType.INT)
+                header[key.value] = val.value
+
+            else:
+                raise SyntaxError(f"Clave desconocida {key.value}" , key.line)
+
+            self.expect(TokenType.NEWLINE)
+
+        for required in ("creature", "faction", "health", "vision", "lifespan"):
+            if(required not in header):
+                raise SyntaxError(f"Falta la clave '{required}'" , self.peek().line)
+
+        return header
+
+            
+
+
     def parse(self):
         if(not self.tokens):
             raise SyntaxError("Lista de tokens vacia" , 0)
@@ -46,4 +93,7 @@ class Parser:
         while not self.check(TokenType.EOF):
             self.advance()
 
+
         return None
+    
+    
