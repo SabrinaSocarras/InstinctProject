@@ -8,6 +8,14 @@ OP_STRING = {
     TokenType.STAR:    "*",
     TokenType.SLASH:   "/",
     TokenType.PERCENT: "%",
+    TokenType.LT:      "<",
+    TokenType.LE:      "<=",
+    TokenType.GT:      ">",
+    TokenType.GE:      ">=",
+    TokenType.EQ:      "==",
+    TokenType.NE:      "!=",
+    TokenType.AND:     "and",
+    TokenType.OR:      "or"
 }
 
 
@@ -94,7 +102,39 @@ class Parser:
 
 
     def parse_expression(self):
-        return self.parse_additive()
+        return self.parse_or()
+
+    def parse_or(self):
+        left = self.parse_and()
+
+        while self.check(TokenType.OR):
+            op_token = self.advance()
+            op_str = OP_STRING[op_token.type]
+            right = self.parse_and()
+            left = ast_nodes.BinaryOp(op_str , left , right)
+
+        return left
+
+    def parse_and(self):
+        left = self.parse_comparison()
+        while self.check(TokenType.AND):
+            op_token = self.advance()
+            op_str = OP_STRING[op_token.type]
+            right = self.parse_comparison()
+            left = ast_nodes.BinaryOp(op_str , left , right)
+
+        return left
+
+    def parse_comparison(self):
+        left = self.parse_additive()
+        while self.check(TokenType.LT) or self.check(TokenType.LE) or self.check(TokenType.GT) or self.check(TokenType.GE)or self.check(TokenType.EQ) or self.check(TokenType.NE):
+            op_token = self.advance()
+            op_str = OP_STRING[op_token.type]
+            right = self.parse_additive()
+            left = ast_nodes.BinaryOp(op_str , left , right)
+        return left
+
+
 
     def parse_additive(self):
         left = self.parse_multiplicative()
