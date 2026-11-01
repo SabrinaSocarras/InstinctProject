@@ -2,6 +2,14 @@ from .tokens import Token , TokenType
 from .errors import SyntaxError
 from . import ast_nodes 
 
+OP_STRING = {
+    TokenType.PLUS:    "+",
+    TokenType.MINUS:   "-",
+    TokenType.STAR:    "*",
+    TokenType.SLASH:   "/",
+    TokenType.PERCENT: "%",
+}
+
 
 class Parser:
 
@@ -84,15 +92,40 @@ class Parser:
 
         return header
 
+
     def parse_expression(self):
-        return self.parse_unary()
+        return self.parse_additive()
+
+    def parse_additive(self):
+        left = self.parse_multiplicative()
+        while self.check(TokenType.PLUS) or self.check(TokenType.MINUS):
+            op_token = self.advance()
+            op_str = OP_STRING[op_token.type]
+            right = self.parse_multiplicative()
+            left = ast_nodes.BinaryOp(op_str , left , right)
+
+        return left
+
+    def parse_multiplicative(self):
+        left = self.parse_unary()
+        while self.check(TokenType.STAR) or self.check(TokenType.SLASH) or self.check(TokenType.PERCENT):
+            op_token = self.advance()
+            op_str = OP_STRING[op_token.type]
+            right = self.parse_unary()
+            left = ast_nodes.BinaryOp(op_str ,left , right)
+
+        return left    
+
+
 
     def parse_unary(self):
         if(self.check(TokenType.MINUS)):
+            self.advance()
             operand = self.parse_unary()
             return ast_nodes.UnaryOp("-" , operand)
 
         if(self.check(TokenType.NOT)):
+            self.advance()
             operand = self.parse_unary()
             return ast_nodes.UnaryOp("not" , operand)
 
