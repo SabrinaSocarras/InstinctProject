@@ -85,7 +85,20 @@ class Parser:
         return header
 
     def parse_expression(self):
+        return self.parse_unary()
+
+    def parse_unary(self):
+        if(self.check(TokenType.MINUS)):
+            operand = self.parse_unary()
+            return ast_nodes.UnaryOp("-" , operand)
+
+        if(self.check(TokenType.NOT)):
+            operand = self.parse_unary()
+            return ast_nodes.UnaryOp("not" , operand)
+
         return self.parse_primary()
+
+    
 
     def parse_primary(self):
         #INT
