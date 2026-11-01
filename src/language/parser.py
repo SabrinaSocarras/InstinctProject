@@ -1,5 +1,6 @@
 from .tokens import Token , TokenType
 from .errors import SyntaxError
+from . import ast_nodes 
 
 
 class Parser:
@@ -82,6 +83,53 @@ class Parser:
                 raise SyntaxError(f"Falta la clave '{required}'" , self.peek().line)
 
         return header
+
+    def parse_expression(self):
+        return self.parse_primary()
+
+    def parse_primary(self):
+        #INT
+        if(self.check(TokenType.INT)):
+            token = self.advance()
+            return ast_nodes.Literal(token.value)
+     
+        #String
+        if(self.check(TokenType.STRING)):
+            token = self.advance()
+            return ast_nodes.Literal(token.value)
+
+        #Llamada de variable
+        if(self.check(TokenType.IDENT) 
+           and self.peek(1) is not None and self.peek(1).type == TokenType.LPAREN ):
+
+            name = self.advance().value
+            self.expect(TokenType.LPAREN)
+
+            args = []
+            if(not self.check(TokenType.RPAREN)):
+                args.append(self.parse_expression())
+                while self.match(TokenType.COMMA):
+                    args.append(self.parse_expression())
+
+            self.expect(TokenType.RPAREN)
+            return ast_nodes.FunctionCall(name , args)
+        #Variable
+        if(self.check(TokenType.IDENT)):
+            token = self.advance()
+            return ast_nodes.Variable(token.value)
+
+        #Parentesis Izquierdo
+        if(self.check(TokenType.LPAREN)):
+            self.advance()
+            expression = self.parse_expression()
+            self.expect(TokenType.RPAREN)
+            return expression
+
+        t = self.peek()
+        if(t is None):
+            raise SyntaxError("Se esperaba una expresión, se llegó al final", 0)
+
+        raise SyntaxError(f"Se esperaba una expresión, se encontró {t.type.name}", t.line)
 
             
 
