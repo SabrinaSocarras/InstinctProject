@@ -25,7 +25,7 @@ class Parser:
         self.tokens = tokens
         self.pos = 0
 
-
+    #HELPERS
     def peek(self , offset = 0):
         i = self.pos + offset
         return self.tokens[i] if i < len(self.tokens) else None
@@ -63,7 +63,7 @@ class Parser:
             and self.peek(1) is not None
             and self.peek(1).type == TokenType.COLON
         )
-    
+    #PARSEAR CABECERA
     def parse_header(self):
         header = {}
         #comprobar que el .ins comienza con creature -> name 
@@ -99,8 +99,90 @@ class Parser:
                 raise SyntaxError(f"Falta la clave '{required}'" , self.peek().line)
 
         return header
+    
+    #PARSEAR CUERPO
+    def parse_body(self):
+        body = []
+        labels = {}
+        
+        while not self.check(TokenType.EOF):
+            start_line = self.peek().line
+            sentence = self.parse_sentence()
+            if(isinstance(sentence , ast_nodes.Label)):
+                if(sentence.name in labels):
+                    raise SyntaxError(f"Etiqueta duplicada: '{sentence.name}'" , start_line)
+                labels[sentence.name] = len(body)
+            body.append(sentence)
+        return (body , labels)
+
+    def parse_sentence(self):
+        #Ident seguido de Colon
+        if(self.check(TokenType.IDENT) and self.peek(1) is not None and self.peek(1).type == TokenType.COLON):
+            return self.parse_label()
+
+        #GOTO
+        if(self.check(TokenType.GOTO)):
+            return self.parse_goto()
+        #IF
+        if(self.check(TokenType.IF)):
+            return self.parse_if()
+
+        #Asig
+        if(self.check(TokenType.IDENT) and self.peek(1) is not None and self.peek(1).type == TokenType.EQUALS):
+            return self.parse_assign()
+
+        #Acciones
+        if(self.check(TokenType.IDENT) and self.peek(1) is not None and self.peek(1).type == TokenType.LPAREN):
+            return self.parse_action()
+
+        #Errores
+        t = self.peek()
+        if t is None:
+            raise SyntaxError("Se esperaba una sentencia, se llegó al final", 0)
+        raise SyntaxError(f"Se esperaba una sentencia, se encontró {t.type.name}", t.line)
+
+    def parse_label(self):
+        name = self.expect(TokenType.IDENT).value
+        self.expect(TokenType.COLON)
+        self.expect(TokenType.NEWLINE)
+        return ast_nodes.Label(name)
+
+    def parse_goto(self):
+        self.expect(TokenType.GOTO)
+        target = self.expect(TokenType.IDENT).value
+        self.expect(TokenType.NEWLINE)
+        return ast_nodes.Goto(target)
+
+    def parse_if(self):
+        self.expect(TokenType.IF)
+        condition = self.parse_expression()
+        self.expect(TokenType.GOTO)
+        target = self.expect(TokenType.IDENT).value
+        self.expect(TokenType.NEWLINE)
+        return ast_nodes.If(condition , target)
+
+    def parse_assign(self):
+        name = self.expect(TokenType.IDENT).value
+        self.expect(TokenType.EQUALS)
+        value = self.parse_expression()
+        self.expect(TokenType.NEWLINE)
+        return ast_nodes.Assign(name , value)
+
+    def parse_action(self):
+        name = self.expect(TokenType.IDENT).value
+        self.expect(TokenType.LPAREN)
+        args = []
+        if(not self.check(TokenType.RPAREN)):
+            args.append(self.parse_expression())
+            while self.match(TokenType.COMMA):
+                args.append(self.parse_expression())
+        self.expect(TokenType.RPAREN)
+        self.expect(TokenType.NEWLINE)
+        return ast_nodes.ActionCall(name , args)
+     
 
 
+    #PARSEAR EXPRESIONES
     def parse_expression(self):
         return self.parse_or()
 
@@ -157,7 +239,6 @@ class Parser:
         return left    
 
 
-
     def parse_unary(self):
         if(self.check(TokenType.MINUS)):
             self.advance()
@@ -186,7 +267,7 @@ class Parser:
 
         #Llamada de variable
         if(self.check(TokenType.IDENT) 
-           and self.peek(1) is not None and self.peek(1).type == TokenType.LPAREN ):
+           and self.peek(1) is not None and self.peek(1).type == TokenType.LPAREN):
 
             name = self.advance().value
             self.expect(TokenType.LPAREN)
@@ -216,8 +297,6 @@ class Parser:
             raise SyntaxError("Se esperaba una expresión, se llegó al final", 0)
 
         raise SyntaxError(f"Se esperaba una expresión, se encontró {t.type.name}", t.line)
-
-            
 
 
     def parse(self):
