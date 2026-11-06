@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from .errors import SemanticError
+from .catalog import PERCEPTIONS , CONSTANTS , ACTIONS , FUNCTIONS
 
 
 class ValidationContext:
@@ -41,7 +42,8 @@ class Goto(ASTNode):
         return f"Goto({self.target!r})"
 
     def check_semantic(self, context):
-        pass  # se implementa en la siguiente fase
+        if(self.target not in context.labels):
+            raise SemanticError(f"Etiqueta desconocida: '{self.target}'" , self.line)
 
 
 class If(ASTNode):
@@ -55,7 +57,8 @@ class If(ASTNode):
 
     def check_semantic(self, context):
         self.condition.check_semantic(context)
-        # comprobar self.target en context.labels → fase siguiente
+        if(self.target not in context.labels):
+            raise SemanticError(f"Etiqueta Desconocida '{self.target}'" , self.line)
 
 
 class Assign(ASTNode):
@@ -69,9 +72,14 @@ class Assign(ASTNode):
 
     def check_semantic(self, context):
         self.value.check_semantic(context)
-        # comprobar que self.name no es percepción/constante → fase siguiente
+        if(self.name in PERCEPTIONS):
+            raise SemanticError(f"No se puede asignar a la percepcion '{self.name}'" , self.line)
 
+        if(self.name in CONSTANTS):
+            raise SemanticError(f"No se puede asignar a la constante '{self.name}'" , self.line)
 
+        self.value.check_semantic(context)
+        
 class ActionCall(ASTNode):
     def __init__(self, name, args, line=0):
         self.name = name
@@ -82,9 +90,20 @@ class ActionCall(ASTNode):
         return f"ActionCall({self.name!r}, {self.args!r})"
 
     def check_semantic(self, context):
+        if(self.name not in ACTIONS):
+            raise SemanticError(f"Accion desconocida '{self.name}'", self.line)
+
+        expected = ACTIONS[self.name]
+        if(len(self.args) != expected):
+            raise SemanticError(f" '{self.name}' espera {expected} argumentos , se encontraron {len(self.args)}" , self.line)
+
         for arg in self.args:
             arg.check_semantic(context)
-        # comprobar que self.name está en ACTIONS y la aridad → fase siguiente
+
+        for arg in self.args:
+            arg.check_semantic(context)
+
+        
 
 
 # --- Expresiones ----------------------------------------------------
@@ -151,10 +170,16 @@ class FunctionCall(ASTNode):
         return f"FunctionCall({self.name!r}, {self.args!r})"
 
     def check_semantic(self, context):
+        if(self.name not in FUNCTIONS):
+            raise SemanticError(f"Funcion desconocida '{self.name}'" , self.line)
+
+        expected = FUNCTIONS[self.name]
+        if(len(self.args) != expected):
+            raise SemanticError(f"'{self.name}' espera {expected} argumentos , se encontraron {len(self.args)}" , self.line)
+
         for arg in self.args:
             arg.check_semantic(context)
-        # comprobar que self.name está en FUNCTIONS y la aridad → fase siguiente
-
+        
 
 # --- Programa -------------------------------------------------------
 
