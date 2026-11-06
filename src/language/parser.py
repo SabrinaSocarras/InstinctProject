@@ -303,10 +303,12 @@ class Parser:
         if(not self.tokens):
             raise SyntaxError("Lista de tokens vacia" , 0)
 
-        while not self.check(TokenType.EOF):
-            self.advance()
+        header = self.parse_header()
+        body,labels = self.parse_body()
+        self.expect(TokenType.EOF)
+
+        return ast_nodes.Program(header , body , labels)
 
 
-        return None
     
     
