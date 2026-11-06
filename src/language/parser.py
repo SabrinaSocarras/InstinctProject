@@ -142,34 +142,36 @@ class Parser:
         raise SyntaxError(f"Se esperaba una sentencia, se encontró {t.type.name}", t.line)
 
     def parse_label(self):
-        name = self.expect(TokenType.IDENT).value
+        name = self.expect(TokenType.IDENT)
         self.expect(TokenType.COLON)
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.Label(name)
+        return ast_nodes.Label(name.value , name.line)
 
     def parse_goto(self):
-        self.expect(TokenType.GOTO)
+        goto_token = self.expect(TokenType.GOTO)
         target = self.expect(TokenType.IDENT).value
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.Goto(target)
+        return ast_nodes.Goto(target , goto_token.line)
 
     def parse_if(self):
-        self.expect(TokenType.IF)
+        if_token = self.expect(TokenType.IF)
         condition = self.parse_expression()
         self.expect(TokenType.GOTO)
         target = self.expect(TokenType.IDENT).value
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.If(condition , target)
+        return ast_nodes.If(condition , target , if_token.line)
+    
 
     def parse_assign(self):
-        name = self.expect(TokenType.IDENT).value
+        name_token = self.expect(TokenType.IDENT)
         self.expect(TokenType.EQUALS)
         value = self.parse_expression()
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.Assign(name , value)
+        return ast_nodes.Assign(name_token.value , value , name_token.line)
+    
 
     def parse_action(self):
-        name = self.expect(TokenType.IDENT).value
+        name_token = self.expect(TokenType.IDENT)
         self.expect(TokenType.LPAREN)
         args = []
         if(not self.check(TokenType.RPAREN)):
@@ -178,7 +180,8 @@ class Parser:
                 args.append(self.parse_expression())
         self.expect(TokenType.RPAREN)
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.ActionCall(name , args)
+        return ast_nodes.ActionCall(name_token.value, args , name_token.line)
+    
      
 
 
@@ -193,7 +196,7 @@ class Parser:
             op_token = self.advance()
             op_str = OP_STRING[op_token.type]
             right = self.parse_and()
-            left = ast_nodes.BinaryOp(op_str , left , right)
+            left = ast_nodes.BinaryOp(op_str , left , right , op_token.line)
 
         return left
 
@@ -203,8 +206,7 @@ class Parser:
             op_token = self.advance()
             op_str = OP_STRING[op_token.type]
             right = self.parse_comparison()
-            left = ast_nodes.BinaryOp(op_str , left , right)
-
+            left = ast_nodes.BinaryOp(op_str , left , right , op_token.line)
         return left
 
     def parse_comparison(self):
@@ -213,7 +215,7 @@ class Parser:
             op_token = self.advance()
             op_str = OP_STRING[op_token.type]
             right = self.parse_additive()
-            left = ast_nodes.BinaryOp(op_str , left , right)
+            left = ast_nodes.BinaryOp(op_str , left , right , op_token.line)
         return left
 
 
@@ -224,7 +226,7 @@ class Parser:
             op_token = self.advance()
             op_str = OP_STRING[op_token.type]
             right = self.parse_multiplicative()
-            left = ast_nodes.BinaryOp(op_str , left , right)
+            left = ast_nodes.BinaryOp(op_str , left , right , op_token.line)
 
         return left
 
@@ -234,21 +236,21 @@ class Parser:
             op_token = self.advance()
             op_str = OP_STRING[op_token.type]
             right = self.parse_unary()
-            left = ast_nodes.BinaryOp(op_str ,left , right)
+            left = ast_nodes.BinaryOp(op_str ,left , right , op_token.line)
 
         return left    
 
 
     def parse_unary(self):
         if(self.check(TokenType.MINUS)):
-            self.advance()
+            op_token = self.advance()
             operand = self.parse_unary()
-            return ast_nodes.UnaryOp("-" , operand)
+            return ast_nodes.UnaryOp("-" , operand , op_token.line)
 
         if(self.check(TokenType.NOT)):
-            self.advance()
+            op_token = self.advance()
             operand = self.parse_unary()
-            return ast_nodes.UnaryOp("not" , operand)
+            return ast_nodes.UnaryOp("not" , operand , operand.line , op_token.line)
 
         return self.parse_primary()
 
@@ -258,18 +260,18 @@ class Parser:
         #INT
         if(self.check(TokenType.INT)):
             token = self.advance()
-            return ast_nodes.Literal(token.value)
+            return ast_nodes.Literal(token.value , token.line)
      
         #String
         if(self.check(TokenType.STRING)):
             token = self.advance()
-            return ast_nodes.Literal(token.value)
+            return ast_nodes.Literal(token.value , token.line)
 
         #Llamada de variable
         if(self.check(TokenType.IDENT) 
            and self.peek(1) is not None and self.peek(1).type == TokenType.LPAREN):
 
-            name = self.advance().value
+            name = self.advance()
             self.expect(TokenType.LPAREN)
 
             args = []
@@ -279,11 +281,11 @@ class Parser:
                     args.append(self.parse_expression())
 
             self.expect(TokenType.RPAREN)
-            return ast_nodes.FunctionCall(name , args)
+            return ast_nodes.FunctionCall(name.value , args , name.line)
         #Variable
         if(self.check(TokenType.IDENT)):
             token = self.advance()
-            return ast_nodes.Variable(token.value)
+            return ast_nodes.Variable(token.value , token.line)
 
         #Parentesis Izquierdo
         if(self.check(TokenType.LPAREN)):
@@ -308,7 +310,3 @@ class Parser:
         self.expect(TokenType.EOF)
 
         return ast_nodes.Program(header , body , labels)
-
-
-    
-    
