@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from .errors import SemanticError
+from .errors import SemanticError , InstinctRuntimeError
 from .catalog import PERCEPTIONS , CONSTANTS , ACTIONS , FUNCTIONS
 
 
@@ -18,10 +18,21 @@ class ASTNode(ABC):
     def check_semantic(self, context):
         ...
 
+class ExpressionNode(ASTNode):
+    @abstractmethod
+    def evaluate(self , state , world , creature):
+        ...
+
+class StatementNode(ASTNode):
+    @abstractmethod
+    def execute(self,world,creature,state,program):
+        ...
+        
+
 
 # --- Sentencias -----------------------------------------------------
 
-class Label(ASTNode):
+class Label(StatementNode):
     def __init__(self, name, line=0):
         self.name = name
         self.line = line
@@ -33,7 +44,7 @@ class Label(ASTNode):
         pass  # la duplicación ya la detecta parse_body
 
 
-class Goto(ASTNode):
+class Goto(StatementNode):
     def __init__(self, target, line=0):
         self.target = target
         self.line = line
@@ -46,7 +57,7 @@ class Goto(ASTNode):
             raise SemanticError(f"Etiqueta desconocida: '{self.target}'" , self.line)
 
 
-class If(ASTNode):
+class If(StatementNode):
     def __init__(self, condition, target, line=0):
         self.condition = condition
         self.target = target
@@ -61,7 +72,7 @@ class If(ASTNode):
             raise SemanticError(f"Etiqueta Desconocida '{self.target}'" , self.line)
 
 
-class Assign(ASTNode):
+class Assign(StatementNode):
     def __init__(self, name, value, line=0):
         self.name = name
         self.value = value
@@ -80,7 +91,7 @@ class Assign(ASTNode):
 
         self.value.check_semantic(context)
         
-class ActionCall(ASTNode):
+class ActionCall(StatementNode):
     def __init__(self, name, args, line=0):
         self.name = name
         self.args = args
@@ -108,7 +119,7 @@ class ActionCall(ASTNode):
 
 # --- Expresiones ----------------------------------------------------
 
-class Literal(ASTNode):
+class Literal(ExpressionNode):
     def __init__(self, value, line=0):
         self.value = value
         self.line = line
@@ -117,10 +128,13 @@ class Literal(ASTNode):
         return f"Literal({self.value!r})"
 
     def check_semantic(self, context):
-        pass  # un literal siempre es válido
+        pass
+
+    def evaluate(self, state, world, creature):
+        return self.value
 
 
-class Variable(ASTNode):
+class Variable(ExpressionNode):
     def __init__(self, name, line=0):
         self.name = name
         self.line = line
@@ -129,10 +143,20 @@ class Variable(ASTNode):
         return f"Variable({self.name!r})"
 
     def check_semantic(self, context):
-        pass  # se implementa en la siguiente fase
+        pass
 
+    def evaluate(self, state, world, creature):
+        if(self.name in state.variables):
+            return state.variables[self.name]
+        if(self.name in CONSTANTS):
+            return CONSTANTS[self.name]
+        if(self.name in PERCEPTIONS):
+            return world.get_perception(creature , self.name)
 
-class BinaryOp(ASTNode):
+        raise InstinctRuntimeError(f"Variable '{self.name}'leida antes de asignarse" , self.line)
+    
+
+class BinaryOp(ExpressionNode):
     def __init__(self, op, left, right, line=0):
         self.op = op
         self.left = left
@@ -146,8 +170,52 @@ class BinaryOp(ASTNode):
         self.left.check_semantic(context)
         self.right.check_semantic(context)
 
+    def evaluate(self, state, world, creature):
+        left = self.left.evaluate(state,world,creature)
+        right = self.right.evaluate(state,world,creature)
 
-class UnaryOp(ASTNode):
+        if(self.op == "and"):
+            return 1 if left and right else 0
+
+        if(self.op == "or"):
+            return 1 if left or right else 0
+
+        #operaciones con textos
+        if(isinstance(left , str) or isinstance(right , str)):
+            if(type(left) != type(right)):
+                raise InstinctRuntimeError(f"No se pueden mezclar tipos en '{self.op}'", self.line) 
+
+            if(self.op == "=="):
+                return 1 if left == right else 0
+
+            if(self.op == "!="):
+                return 1 if left != right else 0
+
+            raise InstinctRuntimeError(f"'{self.op}' operador invalido para texto",self.line)
+
+        #numericas
+        if self.op == "+": return left + right
+        if self.op == "-": return left - right
+        if self.op == "*": return left * right
+        if self.op == "/":
+            if right == 0:
+                raise InstinctRuntimeError("División por cero", self.line)
+            return left // right
+        if self.op == "%":
+            if right == 0:
+                raise InstinctRuntimeError("Módulo por cero", self.line)
+            return left % right
+        if self.op == "<": return 1 if left < right else 0
+        if self.op == "<=": return 1 if left <= right else 0
+        if self.op == ">": return 1 if left > right else 0
+        if self.op == ">=": return 1 if left >= right else 0
+        if self.op == "==": return 1 if left == right else 0
+        if self.op == "!=": return 1 if left != right else 0
+
+        raise InstinctRuntimeError(f"Operador desconocido: '{self.op}'", self.line)
+
+
+class UnaryOp(ExpressionNode):
     def __init__(self, op, operand, line=0):
         self.op = op
         self.operand = operand
@@ -159,8 +227,23 @@ class UnaryOp(ASTNode):
     def check_semantic(self, context):
         self.operand.check_semantic(context)
 
+    def evaluate(self, state, world, creature):
+        operand = self.operand.evaluate(state , world , creature)
 
-class FunctionCall(ASTNode):
+        if self.op == "-":
+            if not isinstance(operand, int):
+                raise InstinctRuntimeError(
+                    "El operador '-' unario solo acepta números", self.line
+                )
+            return -operand
+
+        if self.op == "not":
+            return 1 if not operand else 0
+
+        raise InstinctRuntimeError(f"Operador unario desconocido: '{self.op}'", self.line)
+
+
+class FunctionCall(ExpressionNode):
     def __init__(self, name, args, line=0):
         self.name = name
         self.args = args
@@ -179,7 +262,17 @@ class FunctionCall(ASTNode):
 
         for arg in self.args:
             arg.check_semantic(context)
-        
+
+    def evaluate(self, state, world, creature):
+        args = [arg.evaluate(state,world,creature) for arg in self.args]
+
+        if(self.name == "see"):
+            return world.see(creature,args[0],args[1])
+        if(self.name == "name"):
+            return world.name_at(creature,args[0],args[1])
+
+        raise InstinctRuntimeError(f"Función desconocida: '{self.name}'", self.line)
+
 
 # --- Programa -------------------------------------------------------
 
