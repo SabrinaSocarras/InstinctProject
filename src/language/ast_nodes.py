@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from .errors import SemanticError , InstinctRuntimeError
-from .catalog import PERCEPTIONS , CONSTANTS , ACTIONS , FUNCTIONS
+from .catalog import PERCEPTIONS , CONSTANTS ,FUNCTIONS
 
 
 class ValidationContext:
@@ -113,30 +113,6 @@ class Assign(StatementNode):
         state.variables[self.name] = value
         state.pc += 1
         return False
-        
-class ActionCall(StatementNode):
-    def __init__(self, name, args, line=0):
-        self.name = name
-        self.args = args
-        self.line = line
-
-    def __repr__(self):
-        return f"ActionCall({self.name!r}, {self.args!r})"
-
-    def check_semantic(self, context):
-        if(self.name not in ACTIONS):
-            raise SemanticError(f"Accion desconocida '{self.name}'", self.line)
-
-        expected = ACTIONS[self.name]
-        if(len(self.args) != expected):
-            raise SemanticError(f" '{self.name}' espera {expected} argumentos , se encontraron {len(self.args)}" , self.line)
-
-        for arg in self.args:
-            arg.check_semantic(context)
-
-        for arg in self.args:
-            arg.check_semantic(context)
-
         
 
 
