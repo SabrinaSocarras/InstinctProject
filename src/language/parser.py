@@ -1,6 +1,7 @@
 from .tokens import Token , TokenType
-from .errors import SyntaxError
+from .errors import SyntaxError , SemanticError
 from . import ast_nodes 
+from . import actions
 
 OP_STRING = {
     TokenType.PLUS:    "+",
@@ -172,6 +173,7 @@ class Parser:
 
     def parse_action(self):
         name_token = self.expect(TokenType.IDENT)
+        name = name_token.value
         self.expect(TokenType.LPAREN)
         args = []
         if(not self.check(TokenType.RPAREN)):
@@ -180,8 +182,14 @@ class Parser:
                 args.append(self.parse_expression())
         self.expect(TokenType.RPAREN)
         self.expect(TokenType.NEWLINE)
-        return ast_nodes.ActionCall(name_token.value, args , name_token.line)
+
+        if(name not in actions.ACTIONS_REGISTRY):
+            raise SemanticError(f"Accion Desconocida" , name_token.line)
+
+        action_class = actions.ACTIONS_REGISTRY[name]
+        return action_class(args,name_token.line)
     
+        
      
 
 

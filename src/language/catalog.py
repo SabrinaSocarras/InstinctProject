@@ -1,16 +1,5 @@
 from .tokens import TokenType
 
-#Acciones -> numero de argumentos que lleva
-ACTIONS = {
-    "move": 3,
-    "attack": 3,
-    "consume": 4,
-    "reproduce": 3,
-    "roar": 1,
-    "say": 1,
-    "wait": 1,
-}
-
 #Funciones -> numero de argumentos
 FUNCTIONS = {
     "see": 2,
