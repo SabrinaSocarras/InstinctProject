@@ -2,9 +2,6 @@ from .ast_nodes import StatementNode
 from .errors import SemanticError , InstinctRuntimeError
 from . import actions
 
-
-
-
 class Action(StatementNode):
     arity = 0
     def __init__(self,args,line = 0):
@@ -164,6 +161,5 @@ ACTIONS_REGISTRY = {
     "reproduce": ReproduceAction,
     "roar": RoarAction,
     "say": SayAction,
-    "wait": WaitAction,
-    "shoot": ShootAction
+    "wait": WaitAction,   
 }
