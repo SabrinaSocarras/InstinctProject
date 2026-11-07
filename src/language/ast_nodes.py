@@ -43,6 +43,10 @@ class Label(StatementNode):
     def check_semantic(self, context):
         pass  # la duplicación ya la detecta parse_body
 
+    def execute(self, world, creature, state, program):
+        state.pc += 1
+        return False  # un label no hace nada , no consume turno
+
 
 class Goto(StatementNode):
     def __init__(self, target, line=0):
@@ -55,6 +59,10 @@ class Goto(StatementNode):
     def check_semantic(self, context):
         if(self.target not in context.labels):
             raise SemanticError(f"Etiqueta desconocida: '{self.target}'" , self.line)
+
+    def execute(self, world, creature, state, program):
+        state.pc = program.labels[self.target]
+        return False
 
 
 class If(StatementNode):
@@ -71,6 +79,15 @@ class If(StatementNode):
         if(self.target not in context.labels):
             raise SemanticError(f"Etiqueta Desconocida '{self.target}'" , self.line)
 
+    def execute(self, world, creature, state, program):
+        condition_value = self.condition.evaluate(state,world,creature)
+        if(condition_value):
+            state.pc = program.labels[self.target]
+        else:
+            state.pc += 1
+
+        return False
+    
 
 class Assign(StatementNode):
     def __init__(self, name, value, line=0):
@@ -89,7 +106,13 @@ class Assign(StatementNode):
         if(self.name in CONSTANTS):
             raise SemanticError(f"No se puede asignar a la constante '{self.name}'" , self.line)
 
-        self.value.check_semantic(context)
+            
+
+    def execute(self, world, creature, state, program):
+        value = self.value.evaluate(state,world,creature)
+        state.variables[self.name] = value
+        state.pc += 1
+        return False
         
 class ActionCall(StatementNode):
     def __init__(self, name, args, line=0):
