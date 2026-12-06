@@ -23,7 +23,8 @@ class Interpreter(InterpreterInterface):
         return self.states[creature.id]
 
     def compile(self, path):
-        src = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
         tokens = Tokenizer(src).tokenize()
         program = Parser(tokens).parse()
         program.check_semantic()
