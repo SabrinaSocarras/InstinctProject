@@ -1,6 +1,5 @@
 from .ast_nodes import StatementNode
 from .errors import SemanticError , InstinctRuntimeError
-from . import actions
 
 class Action(StatementNode):
     arity = 0
@@ -137,22 +136,6 @@ class WaitAction(Action):
         state.sleeping = n - 1
         state.pc += 1
         return True
-
-class ShootAction(Action):
-    arity = 4
-    def __repr__(self):
-        return f"Shoot({self.args!r})"
-    def check_semantic(self, context):
-        self.check_arity("shoot")
-        for arg in self.args:
-            arg.check_semantic(context)
-    def execute(self, world, creature, state, program):
-        dx, dy, rng, damage = [a.evaluate(state, world, creature) for a in self.args]
-        self._check_dx_dy(dx, dy)
-        world.attack_at(creature, dx, dy, damage)
-        state.pc += 1
-        return True
-
 
 ACTIONS_REGISTRY = {
     "move": MoveAction,

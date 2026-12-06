@@ -258,7 +258,8 @@ class Parser:
         if(self.check(TokenType.NOT)):
             op_token = self.advance()
             operand = self.parse_unary()
-            return ast_nodes.UnaryOp("not" , operand , operand.line , op_token.line)
+            return ast_nodes.UnaryOp("not" , operand , op_token.line)
+           
 
         return self.parse_primary()
 
