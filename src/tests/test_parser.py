@@ -75,6 +75,11 @@ class BodyTest(unittest.TestCase):
         with self.assertRaises(InstinctError):
             compile_text(header() + "health = 3\n")
 
+    def test_our_robots_compile(self):
+        for name in ("pulse", "titan", "vita"):
+            with open("assets/creatures/" + name + ".ins", encoding="utf-8") as f:
+                compile_text(f.read())
+
     def test_professor_examples_compile(self):
         for name in ("dwarf", "ent", "hobbit", "uruk"):
             with open("assets/creatures/" + name + ".ins", encoding="utf-8") as f:

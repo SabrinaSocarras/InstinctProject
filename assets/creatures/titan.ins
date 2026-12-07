@@ -1,0 +1,73 @@
+# titan.ins
+# TITAN: guardianes de Nexus-7.
+# defienden la zona donde los colocaron: atacan a los enemigos que se acercan,
+# se reparan con la energia del suelo y se retiran si les queda poca vida
+creature Titan
+faction titan
+health 160
+vision 4
+lifespan 500
+
+start:
+# memoria: la zona que tiene que proteger es donde empezo
+home_x = x
+home_y = y
+
+guard:
+# 1. muy dañado: retirarse
+if health < 40 goto retreat
+# 2. enemigo pegado: golpear fuerte
+if enemy_dist == 1 goto smash
+# 3. enemigo en la zona: ir a por el
+if enemy_dist > 0 and enemy_dist <= 3 goto charge
+# 4. sin enemigos: repararse si le hace falta
+if health < 120 and reserve_here > 0 goto repair
+# 5. si lo sacaron de su sitio, volver
+if x != home_x or y != home_y goto go_home
+# 6. todo tranquilo y con mucha vida: crear otro guardian (muy de vez en cuando)
+if health > 150 and allies_near == 0 goto build
+wait(1)
+goto guard
+
+smash:
+attack(enemy_dx, enemy_dy, 20)
+goto guard
+
+charge:
+move(enemy_dx, enemy_dy, 1)
+goto guard
+
+retreat:
+if enemy_dist > 0 goto run
+consume(0, 0, 10, 10)
+goto guard
+
+run:
+roar("TITAN: sistema dañado, repliegue")
+move(-enemy_dx, -enemy_dy, 1)
+goto guard
+
+repair:
+consume(0, 0, 5, 5)
+goto guard
+
+go_home:
+# el signo de la diferencia: 1, 0 o -1 (como en el ent del profesor)
+dx = (home_x > x) - (home_x < x)
+dy = (home_y > y) - (home_y < y)
+move(dx, dy, 1)
+goto guard
+
+build:
+if see(x + 1, y) == GROUND goto build_right
+if see(x - 1, y) == GROUND goto build_left
+wait(1)
+goto guard
+
+build_right:
+reproduce(1, 0, 60)
+goto guard
+
+build_left:
+reproduce(-1, 0, 60)
+goto guard

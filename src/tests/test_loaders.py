@@ -121,7 +121,7 @@ class ContentLoaderTest(unittest.TestCase):
         self.assertIn("Grass", content.catalog.terrains)
         self.assertIn("Rock", content.catalog.objects)
         self.assertIn("Plain with rocks", content.maps)
-        self.assertEqual(sorted(content.programs), ["Dwarf", "Ent", "Hobbit", "Uruk"])
+        self.assertEqual(sorted(content.programs), ["Dwarf", "Ent", "Hobbit", "Pulse", "Titan", "Uruk", "Vita"])
 
     def test_grass_is_first_terrain_even_if_not_alphabetical(self):
         #energy_field.te va antes que grass.te en orden alfabetico
