@@ -1,0 +1,77 @@
+# vita.ins
+# VITA: robots de mantenimiento de Nexus-7.
+# aprovechan la energia con prudencia, evitan las peleas que no pueden ganar,
+# se avisan entre ellos con rugidos y favorecen la reproduccion del grupo
+creature Vita
+faction vita
+health 60
+vision 5
+lifespan 400
+
+start:
+# memoria: en que tick dio la ultima alarma (para no pasarse el turno gritando)
+last_alarm = -100
+
+think:
+# 1. un enemigo pegado y el grupo es mucho mas grande: defenderse entre todos
+if enemy_dist == 1 and allies_near > enemies_near + 2 goto defend
+# 2. si no, cualquier enemigo cerca es una pelea desfavorable: escapar
+if enemy_dist >= 0 and enemy_dist <= 3 goto escape
+# 3. enemigo a la vista, nadie ha avisado y hace rato que no avisa: dar la alarma
+if enemy_dist > 0 and roars_near == 0 and tick - last_alarm > 10 goto alarm
+# 4. un compañero dio la alarma: juntarse con el grupo
+if last_roar == "VITA: alerta" goto regroup
+# 5. le falta vida y el suelo tiene energia: comer poco a poco
+if health < 70 and reserve_here > 10 goto feed
+# 6. bien de vida y el grupo no es enorme: reproducirse
+if health > 50 and total_allies < 30 goto breed
+# 7. se alejo del grupo: acercarse
+if ally_dist > 2 goto regroup
+wait(1)
+goto think
+
+escape:
+move(-enemy_dx, -enemy_dy, 2)
+goto think
+
+defend:
+attack(enemy_dx, enemy_dy, 6)
+goto think
+
+alarm:
+last_alarm = tick
+roar("VITA: alerta")
+goto think
+
+regroup:
+move(ally_dx, ally_dy, 1)
+goto think
+
+feed:
+# prudente: solo toma un poco para no agotar el suelo
+consume(0, 0, 6, 6)
+goto think
+
+breed:
+if see(x + 1, y) == GROUND goto breed_right
+if see(x, y + 1) == GROUND goto breed_down
+if see(x - 1, y) == GROUND goto breed_left
+if see(x, y - 1) == GROUND goto breed_up
+wait(1)
+goto think
+
+breed_right:
+reproduce(1, 0, 25)
+goto think
+
+breed_down:
+reproduce(0, 1, 25)
+goto think
+
+breed_left:
+reproduce(-1, 0, 25)
+goto think
+
+breed_up:
+reproduce(0, -1, 25)
+goto think

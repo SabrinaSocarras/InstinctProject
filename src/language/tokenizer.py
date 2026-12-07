@@ -4,7 +4,6 @@ from .errors import LexicalError
 
 class Tokenizer:
 
-
     def __init__(self , source):
         self.source  = source
         self.pos = 0
@@ -201,11 +200,6 @@ class Tokenizer:
         
         return self.tokens
 
-
-if __name__ == "__main__":
-    tokenizer1 = Tokenizer("creature Uruk \
-                            health 80")
-    print(tokenizer1.tokenize())    
 
 
 

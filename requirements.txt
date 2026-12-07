@@ -1,0 +1,1 @@
+# no hace falta instalar nada, solo Python 3 con tkinter.

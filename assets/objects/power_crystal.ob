@@ -1,0 +1,5 @@
+# power_crystal.ob
+# cristal de energia: tarda en agotarse
+object PowerCrystal
+char *
+resource_max 300

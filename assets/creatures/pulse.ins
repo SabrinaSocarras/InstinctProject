@@ -1,0 +1,79 @@
+# pulse.ins
+# PULSE: exploradores de Nexus-7.
+# recorren el mapa buscando energia, huyen de los enemigos
+# y se reproducen cuando tienen recursos de sobra
+creature Pulse
+faction pulse
+health 70
+vision 5
+lifespan 350
+
+start:
+# memoria: hacia donde va y cuantos pasos le quedan en esa direccion
+dx = 0
+dy = 0
+steps = 0
+
+scan:
+# 1. peligro: si hay un enemigo cerca, huir
+if enemy_dist >= 0 and enemy_dist <= 2 goto flee
+# 2. una bateria o un cristal al lado: absorber su energia
+if object_dist == 1 goto check_object
+# 3. el suelo tiene energia y le falta vida: recargar aqui mismo
+if reserve_here > 20 and health < 90 goto recharge
+# 4. con vida de sobra y pocos compañeros cerca: reproducirse
+if health > 80 and allies_near < 4 goto breed
+goto explore
+
+flee:
+say("PULSE: amenaza detectada")
+move(-enemy_dx, -enemy_dy, 2)
+goto scan
+
+check_object:
+target = name(x + object_dx, y + object_dy)
+if target == "EnergyCell" or target == "PowerCrystal" goto drain
+goto explore
+
+drain:
+consume(object_dx, object_dy, 15, 15)
+goto scan
+
+recharge:
+consume(0, 0, 10, 10)
+goto scan
+
+breed:
+if see(x + 1, y) == GROUND goto breed_right
+if see(x - 1, y) == GROUND goto breed_left
+if see(x, y + 1) == GROUND goto breed_down
+if see(x, y - 1) == GROUND goto breed_up
+goto explore
+
+breed_right:
+reproduce(1, 0, 30)
+goto scan
+
+breed_left:
+reproduce(-1, 0, 30)
+goto scan
+
+breed_down:
+reproduce(0, 1, 30)
+goto scan
+
+breed_up:
+reproduce(0, -1, 30)
+goto scan
+
+explore:
+# sigue en la misma direccion unos pasos y luego elige otra al azar
+if steps > 0 and not (dx == 0 and dy == 0) goto keep_going
+dx = random % 3 - 1
+dy = random % 3 - 1
+steps = 4
+
+keep_going:
+steps = steps - 1
+move(dx, dy, 2)
+goto scan
