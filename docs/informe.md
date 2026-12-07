@@ -162,5 +162,5 @@ Hay 101 tests con `unittest` en `src/tests/`:
 - Inspector de criatura al hacer clic (variables, vida, línea que ejecuta).
 - Gráfica de población en tiempo real.
 - Efecto propio de `EnergyField` (por ejemplo, curar 1 de vida por tick a quien está encima).
-- Acciones nuevas en el lenguaje: `shoot(dx, dy, range, damage)` ya tiene una clase empezada.
+- Acciones nuevas en el lenguaje, por ejemplo `shoot(dx, dy, range, damage)` para atacar a distancia: bastaría con una subclase de `Action` registrada en `ACTIONS_REGISTRY`.
 - Elegir la semilla desde la ventana para repetir una simulación.

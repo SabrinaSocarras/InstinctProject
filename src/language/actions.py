@@ -148,22 +148,6 @@ class WaitAction(Action):
         state.pc += 1
         return True
 
-class ShootAction(Action):
-    arity = 4
-    def __repr__(self):
-        return f"Shoot({self.args!r})"
-    def check_semantic(self, context):
-        self.check_arity("shoot")
-        for arg in self.args:
-            arg.check_semantic(context)
-    def execute(self, world, creature, state, program):
-        dx, dy, rng, damage = self.evaluate_numbers(state, world, creature)
-        self._check_dx_dy(dx, dy)
-        world.attack_at(creature, dx, dy, damage)
-        state.pc += 1
-        return True
-
-
 ACTIONS_REGISTRY = {
     "move": MoveAction,
     "attack": AttackAction,
