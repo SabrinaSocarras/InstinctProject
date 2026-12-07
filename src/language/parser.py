@@ -88,6 +88,11 @@ class Parser:
 
             elif(key.value in ("vision" , "lifespan" , "health")):
                 val = self.expect(TokenType.INT)
+                #valores validos (seccion 2.2): health > 0, vision >= 1, lifespan > 0
+                if(key.value == "vision" and val.value < 1):
+                    raise SyntaxError("'vision' debe ser mayor o igual que 1" , val.line)
+                if(key.value != "vision" and val.value <= 0):
+                    raise SyntaxError(f"'{key.value}' debe ser mayor que 0" , val.line)
                 header[key.value] = val.value
 
             else:
@@ -258,7 +263,7 @@ class Parser:
         if(self.check(TokenType.NOT)):
             op_token = self.advance()
             operand = self.parse_unary()
-            return ast_nodes.UnaryOp("not" , operand , operand.line , op_token.line)
+            return ast_nodes.UnaryOp("not" , operand , op_token.line)
 
         return self.parse_primary()
 

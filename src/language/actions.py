@@ -1,6 +1,5 @@
 from .ast_nodes import StatementNode
 from .errors import SemanticError , InstinctRuntimeError
-from . import actions
 
 class Action(StatementNode):
     arity = 0
@@ -12,6 +11,17 @@ class Action(StatementNode):
         if(len(self.args) != self.arity):
             raise SemanticError(f"'{action_name}' espera {self.arity} argumentos, se encontraron: {len(self.args)}" , self.line)
         
+
+    #evalua los argumentos y comprueba que todos sean numeros (seccion 2.5):
+    #move, attack, consume, reproduce y wait dan error de ejecucion si reciben un texto
+    def evaluate_numbers(self, state, world, creature):
+        values = []
+        for arg in self.args:
+            value = arg.evaluate(state, world, creature)
+            if not isinstance(value, int):
+                raise InstinctRuntimeError("Esta acción espera números y recibió el texto " + repr(value), self.line)
+            values.append(value)
+        return values
 
     def _check_dx_dy(self,dx,dy):
         if(dx) not in (-1,0,1) or dy not in(-1,0,1):
@@ -30,7 +40,7 @@ class MoveAction(Action):
             arg.check_semantic(context)
 
     def execute(self, world, creature, state, program):
-        dx,dy,speed = [a.evaluate(state,world,creature) for a in self.args]
+        dx,dy,speed = self.evaluate_numbers(state, world, creature)
         self._check_dx_dy(dx,dy)
         world.move_creature(creature,dx,dy,speed)
         state.pc += 1
@@ -48,7 +58,7 @@ class AttackAction(Action):
             arg.check_semantic(context)
 
     def execute(self, world, creature, state, program):
-        dx, dy, damage = [a.evaluate(state, world, creature) for a in self.args]
+        dx, dy, damage = self.evaluate_numbers(state, world, creature)
         self._check_dx_dy(dx, dy)
         world.attack_at(creature, dx, dy, damage)
         state.pc += 1
@@ -65,7 +75,7 @@ class ConsumeAction(Action):
             arg.check_semantic(context)
 
     def execute(self, world, creature, state, program):
-        dx, dy, damage, heal = [a.evaluate(state, world, creature) for a in self.args]
+        dx, dy, damage, heal = self.evaluate_numbers(state, world, creature)
         self._check_dx_dy(dx, dy)
         world.consume_at(creature, dx, dy, damage, heal)
         state.pc += 1
@@ -82,7 +92,7 @@ class ReproduceAction(Action):
             arg.check_semantic(context)
 
     def execute(self, world, creature, state, program):
-        dx, dy, health = [a.evaluate(state, world, creature) for a in self.args]
+        dx, dy, health = self.evaluate_numbers(state, world, creature)
         self._check_dx_dy(dx, dy)
         world.reproduce(creature, dx, dy, health)
         state.pc += 1
@@ -131,7 +141,7 @@ class WaitAction(Action):
             arg.check_semantic(context)
 
     def execute(self, world, creature, state, program):
-        (n,) = [a.evaluate(state, world, creature) for a in self.args]
+        (n,) = self.evaluate_numbers(state, world, creature)
         if n < 1:
             n = 1
         state.sleeping = n - 1
@@ -147,7 +157,7 @@ class ShootAction(Action):
         for arg in self.args:
             arg.check_semantic(context)
     def execute(self, world, creature, state, program):
-        dx, dy, rng, damage = [a.evaluate(state, world, creature) for a in self.args]
+        dx, dy, rng, damage = self.evaluate_numbers(state, world, creature)
         self._check_dx_dy(dx, dy)
         world.attack_at(creature, dx, dy, damage)
         state.pc += 1

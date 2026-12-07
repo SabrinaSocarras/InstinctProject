@@ -46,15 +46,22 @@ class Interpreter(InterpreterInterface):
         state.lines_executed = 0                        
 
         
-        while state.lines_executed < 100:
-            if state.pc >= len(program.body):
-                state.pc = 0
+        #si en el turno anterior la ultima linea del archivo fue una accion, se empieza desde start:
+        if state.pc >= len(program.body):
+            state.pc = 0
 
+        while state.lines_executed < 100:
             sentence = program.body[state.pc]
             state.lines_executed += 1
 
             consumed = sentence.execute(world, creature, state, program)
 
             if consumed:
+                return
+
+            #llego al final del archivo sin hacer ninguna accion: el turno termina
+            #y en el proximo continua desde start: (seccion 2.7, punto 6)
+            if state.pc >= len(program.body):
+                state.pc = 0
                 return
 
