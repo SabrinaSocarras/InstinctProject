@@ -1,0 +1,5 @@
+# ruin_block.ob
+# ruinas de la civilizacion: casi indestructibles
+object RuinBlock
+char R
+resource_max 1000

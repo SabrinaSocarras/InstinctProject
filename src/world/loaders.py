@@ -202,7 +202,15 @@ class ContentLoader:
 
     def load_terrains(self, content):
         loader = TerrainLoader()
-        for filename in self.list_files(content, "terrains", ".te"):
+        files = self.list_files(content, "terrains", ".te")
+
+        #grass.te se carga primero aunque no sea el primero en orden alfabetico:
+        #es el terreno base y el que va debajo de los objetos de los mapas
+        if "grass.te" in files:
+            files.remove("grass.te")
+            files.insert(0, "grass.te")
+
+        for filename in files:
             try:
                 spec = loader.load(os.path.join(self.base_dir, "terrains", filename))
                 content.catalog.add_terrain(spec)

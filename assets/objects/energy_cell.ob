@@ -1,0 +1,5 @@
+# energy_cell.ob
+# bateria abandonada
+object EnergyCell
+char e
+resource_max 150

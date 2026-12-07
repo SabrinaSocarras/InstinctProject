@@ -1,0 +1,6 @@
+# energy_field.te
+# campo energetico: mucha energia y se recarga rapido
+terrain EnergyField
+char ~
+resource_max 200
+regen 5

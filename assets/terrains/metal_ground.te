@@ -1,0 +1,6 @@
+# metal_ground.te
+# suelo metalico de las instalaciones: casi no da energia
+terrain MetalGround
+char m
+resource_max 20
+regen 0

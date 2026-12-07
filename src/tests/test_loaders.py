@@ -123,6 +123,11 @@ class ContentLoaderTest(unittest.TestCase):
         self.assertIn("Plain with rocks", content.maps)
         self.assertEqual(sorted(content.programs), ["Dwarf", "Ent", "Hobbit", "Uruk"])
 
+    def test_grass_is_first_terrain_even_if_not_alphabetical(self):
+        #energy_field.te va antes que grass.te en orden alfabetico
+        content = ContentLoader(ASSETS).load_all()
+        self.assertEqual(content.catalog.first_terrain.name, "Grass")
+
     def test_bad_files_are_reported_and_the_rest_still_loads(self):
         content = ContentLoader(BROKEN_ASSETS).load_all()
 
