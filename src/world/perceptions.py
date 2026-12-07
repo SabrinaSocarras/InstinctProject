@@ -3,6 +3,12 @@ class Perceptions:
 
     def __init__(self, world):
         self.world = world
+
+        #lo que se busco alrededor en este turno: (id de la criatura, tipo) -> posiciones
+        #durante un turno el mundo no cambia hasta la accion, que termina el turno,
+        #asi que no hace falta volver a buscar cada vez que el programa lee enemy_dist
+        self.cache = {}
+
         self.table = {
             # sobre si misma
             "health": self.health,
@@ -39,6 +45,11 @@ class Perceptions:
             "roars_near": self.roars_near,
             "last_roar": self.last_roar,
         }
+
+    #el simulador la llama al empezar el turno de cada criatura (seccion 2.7, punto 2):
+    #a partir de ahi las percepciones se vuelven a calcular con el mundo actual
+    def start_turn(self):
+        self.cache = {}
 
     def read(self, creature, name):
         if name not in self.table:
@@ -125,33 +136,47 @@ class Perceptions:
                     result.append((x, y, self.world.get_cell(x, y)))
         return result
 
-    #true si en esa casilla hay algo del tipo que se busca: "ally", "enemy" u "object"
-    def matches(self, creature, cell, kind):
+    #devuelve las posiciones (x, y) de lo que se busca dentro del radio de vision:
+    #kind es "ally", "enemy" u "object"
+    #para aliados y enemigos se recorre la lista de criaturas (son pocas) en vez de
+    #todas las casillas del radio, que con vision 6 son 169: asi es mucho mas rapido
+    def find_near(self, creature, kind):
+        key = (creature.id, kind)
+        if key in self.cache:
+            return self.cache[key]
+
+        result = self.search_near(creature, kind)
+        self.cache[key] = result
+        return result
+
+    def search_near(self, creature, kind):
+        result = []
+
         if kind == "object":
-            return cell.get_object() is not None
+            for x, y, cell in self.cells_in_vision(creature):
+                if cell.get_object() is not None:
+                    result.append((x, y))
+            return result
 
-        other = cell.get_creature()
-        if other is None:
-            return False
-        if kind == "ally":
-            return creature.is_ally_of(other)
-        return not creature.is_ally_of(other)
-
-    def count_near(self, creature, kind):
-        count = 0
-        for x, y, cell in self.cells_in_vision(creature):
-            if self.matches(creature, cell, kind):
-                count += 1
-        return count
+        for other in self.world.creatures:
+            if other is creature:
+                continue
+            if self.world.distance(creature.x, creature.y, other.x, other.y) > creature.vision:
+                continue
+            if kind == "ally" and creature.is_ally_of(other):
+                result.append((other.x, other.y))
+            if kind == "enemy" and not creature.is_ally_of(other):
+                result.append((other.x, other.y))
+        return result
 
     def allies_near(self, creature):
-        return self.count_near(creature, "ally")
+        return len(self.find_near(creature, "ally"))
 
     def enemies_near(self, creature):
-        return self.count_near(creature, "enemy")
+        return len(self.find_near(creature, "enemy"))
 
     def objects_near(self, creature):
-        return self.count_near(creature, "object")
+        return len(self.find_near(creature, "object"))
 
     #busca el mas cercano de ese tipo y devuelve (distancia, dx, dy)
     #si no hay ninguno devuelve (-1, 0, 0)
@@ -161,9 +186,7 @@ class Perceptions:
         best_dist = -1
         best_x = 0
         best_y = 0
-        for x, y, cell in self.cells_in_vision(creature):
-            if not self.matches(creature, cell, kind):
-                continue
+        for x, y in self.find_near(creature, kind):
             dist = self.world.distance(creature.x, creature.y, x, y)
             if best_dist == -1 or dist < best_dist:
                 best_dist = dist

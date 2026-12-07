@@ -31,6 +31,8 @@ class Simulator:
             #puede haber muerto en este mismo tick (la mataron antes de su turno)
             if not creature.alive:
                 continue
+            #al empezar su turno se actualizan sus percepciones
+            self.world.perceptions.start_turn()
             try:
                 self.interpreter.execute_turn(creature, creature.program, self.world)
             except Exception as error:

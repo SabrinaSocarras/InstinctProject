@@ -59,12 +59,14 @@ class World(WorldInterface):
         creature = Creature(program, x, y, health)
         cell.place(creature)
         self.creatures.append(creature)
+        self.perceptions.start_turn()   # cambio el mundo: lo que se vio antes ya no vale
         return creature
 
     def remove_creature(self, creature):
         creature.alive = False
         self.get_cell(creature.x, creature.y).clear()
         self.creatures.remove(creature)
+        self.perceptions.start_turn()   # cambio el mundo: lo que se vio antes ya no vale
 
     # --- Acciones ---
 
@@ -111,6 +113,9 @@ class World(WorldInterface):
 
     #igual que attack y ademas la criatura gana heal de vida
     def consume_at(self, creature, dx, dy, damage, heal):
+        #fuera del mapa la accion no hace nada (seccion 3.4): tampoco cura
+        if not self.in_bounds(creature.x + dx, creature.y + dy):
+            return
         self.attack_at(creature, dx, dy, damage)
         creature.health = creature.health + heal
 
